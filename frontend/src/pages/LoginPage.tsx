@@ -1,0 +1,143 @@
+import React, { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import { Activity, Mail, Lock, AlertCircle, ArrowRight } from 'lucide-react'
+
+export const LoginPage: React.FC = () => {
+  const { login, error, clearError } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [localError, setLocalError] = useState<string | null>(null)
+  
+  const navigate = useNavigate()
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLocalError(null)
+    clearError()
+
+    if (!email.trim() || !password.trim()) {
+      setLocalError('กรุณากรอกข้อมูลให้ครบทุกช่อง')
+      return
+    }
+
+    try {
+      setLoading(true)
+      await login(email.trim(), password)
+      navigate('/boards')
+    } catch (err: any) {
+      // Error is stored in authStore, local fallback is not needed unless thrown
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const activeError = localError || error
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-theme px-4 select-none relative overflow-hidden">
+      {/* Ambient background glow blobs */}
+
+      {/* Auth Card wrapper */}
+      <div className="w-full max-w-md glass-premium hover-lift rounded-3xl p-8 text-left transition-all duration-300 z-10 relative">
+        {/* Glow corner decoration */}
+        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-200/45 to-transparent rounded-tr-3xl pointer-events-none" />
+        
+        {/* Logo and Brand */}
+        <div className="flex flex-col items-center space-y-2.5 mb-8 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#123B7A] to-[#2563EB] flex items-center justify-center text-white shadow-lg shadow-blue-200/70 hover:rotate-6 transition-transform duration-300">
+            <Activity className="w-8 h-8 animate-pulse" />
+          </div>
+          <h2 className="text-2xl font-black tracking-tight font-heading text-slate-950 mt-2">
+            KanbanBoard
+          </h2>
+          <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">
+            
+          </p>
+        </div>
+
+        {/* Tab switch */}
+        <div className="flex border-b border-blue-100 mb-6">
+          <button className="flex-1 pb-3 text-sm font-bold border-b-2 border-blue-500 text-blue-700 text-center focus:outline-none">
+            เข้าสู่ระบบ
+          </button>
+          <Link
+            to="/register"
+            className="flex-1 pb-3 text-sm font-semibold text-slate-400 hover:text-blue-600 text-center transition-colors border-b border-transparent"
+          >
+            สมัครสมาชิก
+          </Link>
+        </div>
+
+        {/* Error message */}
+        {activeError && (
+          <div className="mb-5 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 flex items-start space-x-2 text-xs font-semibold animate-in fade-in slide-in-from-top-2 duration-200">
+            <AlertCircle className="w-4.5 h-4.5 shrink-0 mt-0.5" />
+            <span>{activeError}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          
+          {/* Email */}
+          <div>
+            <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-2">
+              อีเมลผู้ใช้งาน (Email)
+            </label>
+            <div className="relative">
+              <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-blue-300" />
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="email@example.com"
+                className="w-full pl-12 pr-4 py-3 rounded-2xl border-2 border-blue-100/80 bg-white/90 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-200/70 transition-all font-medium"
+                disabled={loading}
+              />
+            </div>
+          </div>
+
+          {/* Password */}
+          <div>
+            <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-2">
+              รหัสผ่าน (Password)
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-blue-300" />
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                className="w-full pl-12 pr-4 py-3 rounded-2xl border-2 border-blue-100/80 bg-white/90 text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-200/70 transition-all font-medium"
+                disabled={loading}
+              />
+            </div>
+          </div>
+
+          {/* Submit */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full flex items-center justify-center space-x-2 py-3.5 bg-gradient-to-r from-[#123B7A] to-[#2563EB] hover:from-[#0D2E61] hover:to-[#1D4ED8] text-white rounded-2xl font-bold shadow-md shadow-blue-200/70 hover:shadow-lg hover:shadow-blue-300/60 hover:-translate-y-0.5 active:translate-y-0 active:scale-98 transition-all disabled:opacity-55"
+          >
+            <span>{loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}</span>
+            {!loading && <ArrowRight className="w-4 h-4" />}
+          </button>
+
+        </form>
+
+        <p className="mt-6 text-center text-xs font-semibold text-slate-500">
+          ยังไม่มีบัญชีผู้ใช้งานใช่หรือไม่?{' '}
+          <Link to="/register" className="text-blue-700 hover:text-blue-600 font-bold hover:underline">
+            สมัครสมาชิกใหม่ที่นี่
+          </Link>
+        </p>
+
+      </div>
+    </div>
+  )
+}
+export default LoginPage

@@ -1,0 +1,480 @@
+<title>Cute Kanban Board</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#FF8FAB',      // Cute Pink
+                        secondary: '#A2D2FF',    // Baby Blue
+                        surface: '#FFF5F8',      // Very Light Pink
+                        card: '#FFFFFF',
+                        textMain: '#5C4D5C',     // Soft Brown/Purple
+                        textMuted: '#9E899E',    // Muted Purple
+                        border: '#FFE1E8',       // Light Pink Border
+                        columnBg: 'rgba(255, 255, 255, 0.6)' // Translucent white
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #FFF0F5 0%, #E0F7FA 100%);
+        }
+
+        /* Custom Scrollbar for columns */
+        .column-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .column-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .column-scroll::-webkit-scrollbar-thumb {
+            background-color: #FFC0CB;
+            border-radius: 20px;
+            border: 2px solid transparent;
+            background-clip: padding-box;
+        }
+
+        /* Drag and Drop Styles */
+        .task-card {
+            cursor: grab;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-4px);
+            border-color: #FFB6C1;
+            box-shadow: 0 12px 20px -8px rgba(255, 143, 171, 0.3);
+        }
+
+        .task-card:active {
+            cursor: grabbing;
+        }
+
+        .task-card.dragging {
+            opacity: 0.6;
+            transform: scale(0.95) rotate(2deg);
+            box-shadow: 0 15px 25px -5px rgba(255, 143, 171, 0.4);
+            border-color: #FF8FAB;
+        }
+
+        .kanban-column {
+            backdrop-filter: blur(10px);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+            border: 2px solid #FFF;
+            box-shadow: 0 8px 32px 0 rgba(255, 192, 203, 0.15);
+        }
+
+        .kanban-column.drag-over {
+            background-color: rgba(255, 240, 245, 0.8); 
+            border: 2px dashed #FF8FAB;
+            transform: scale(1.01);
+        }
+        
+        /* Modal Animation */
+        .modal-enter {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        .modal-enter-active {
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+        }
+        .modal-exit {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .modal-exit-active {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.2s ease-in, transform 0.2s ease-in;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col text-textMain overflow-hidden">
+
+    <!-- Top Navigation -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-border px-6 py-4 flex items-center justify-between z-10 flex-shrink-0 shadow-sm">
+        <div class="flex items-center gap-4">
+            <div class="bg-gradient-to-br from-primary to-pink-300 text-white p-2.5 rounded-2xl shadow-md">
+                <i class="ph-fill ph-paw-print text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-purple-400">My Cute Board ✨</h1>
+                <p class="text-sm text-textMuted font-medium">Project Mung-Ming</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-6">
+            <!-- Team Members -->
+            <div class="flex -space-x-3 hidden sm:flex">
+                <img class="w-10 h-10 rounded-full border-2 border-white object-cover hover:-translate-y-1 transition-transform bg-pink-50" src="https://api.dicebear.com/7.x/notionists/svg?seed=Mimi&backgroundColor=ffdce0" alt="User 1">
+                <img class="w-10 h-10 rounded-full border-2 border-white object-cover hover:-translate-y-1 transition-transform bg-blue-50" src="https://api.dicebear.com/7.x/notionists/svg?seed=Coco&backgroundColor=bde0fe" alt="User 2">
+                <img class="w-10 h-10 rounded-full border-2 border-white object-cover hover:-translate-y-1 transition-transform bg-purple-50" src="https://api.dicebear.com/7.x/notionists/svg?seed=Lala&backgroundColor=e0c3fc" alt="User 3">
+                <div class="w-10 h-10 rounded-full border-2 border-white bg-pink-100 flex items-center justify-center text-sm font-bold text-pink-500 hover:-translate-y-1 transition-transform cursor-pointer">
+                    +2
+                </div>
+            </div>
+            
+            <div class="h-8 w-px bg-border hidden sm:block"></div>
+            
+            <!-- Actions -->
+            <div class="flex items-center gap-3">
+                <button class="p-2.5 text-textMuted hover:text-primary hover:bg-pink-50 rounded-xl transition-all">
+                    <i class="ph-bold ph-magnifying-glass text-xl"></i>
+                </button>
+                <button class="p-2.5 text-textMuted hover:text-primary hover:bg-pink-50 rounded-xl transition-all">
+                    <i class="ph-bold ph-bell-ringing text-xl"></i>
+                </button>
+                <button class="bg-gradient-to-r from-primary to-pink-400 hover:from-pink-500 hover:to-pink-400 text-white px-5 py-2.5 rounded-2xl font-bold transition-all flex items-center gap-2 shadow-lg shadow-pink-200 hover:shadow-pink-300 hover:-translate-y-0.5" onclick="openNewTaskModal()">
+                    <i class="ph-bold ph-plus text-lg"></i>
+                    <span class="hidden sm:inline">Add Task</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Board Area -->
+    <main class="flex-1 overflow-x-auto overflow-y-hidden p-6">
+        <div class="flex gap-6 h-full items-start" id="board-container">
+            <!-- Columns will be injected here by JavaScript -->
+        </div>
+    </main>
+
+    <!-- New Task Modal (Hidden by default) -->
+    <div id="task-modal" class="fixed inset-0 bg-pink-900/20 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-card w-full max-w-md rounded-3xl shadow-2xl shadow-pink-200 overflow-hidden transform scale-95 transition-transform duration-300 border-2 border-white" id="modal-content">
+            <div class="px-6 py-5 border-b border-border bg-gradient-to-r from-pink-50 to-white flex justify-between items-center">
+                <h3 class="text-xl font-bold text-primary flex items-center gap-2" id="modal-title">
+                    <i class="ph-fill ph-sparkle text-yellow-400"></i> Create New Task
+                </h3>
+                <button onclick="closeModal()" class="text-textMuted hover:text-primary bg-white rounded-full p-1 hover:bg-pink-50 transition-colors">
+                    <i class="ph-bold ph-x text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="task-form" class="p-6">
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-bold text-textMain mb-1.5">Title</label>
+                        <input type="text" id="task-title" required class="w-full px-4 py-2.5 bg-surface border-2 border-transparent rounded-xl focus:ring-0 focus:border-primary focus:bg-white outline-none transition-all font-medium" placeholder="E.g., Design cute landing page ✨">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-bold text-textMain mb-1.5">Description</label>
+                        <textarea id="task-desc" rows="3" class="w-full px-4 py-2.5 bg-surface border-2 border-transparent rounded-xl focus:ring-0 focus:border-primary focus:bg-white outline-none transition-all resize-none font-medium" placeholder="Add some cute details..."></textarea>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <div class="flex-1">
+                            <label class="block text-sm font-bold text-textMain mb-1.5">Priority</label>
+                            <select id="task-priority" class="w-full px-4 py-2.5 bg-surface border-2 border-transparent rounded-xl focus:ring-0 focus:border-primary focus:bg-white outline-none appearance-none font-medium cursor-pointer">
+                                <option value="low">Low 🌿</option>
+                                <option value="medium">Medium ☀️</option>
+                                <option value="high">High 🔥</option>
+                            </select>
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-sm font-bold text-textMain mb-1.5">Column</label>
+                            <select id="task-column" class="w-full px-4 py-2.5 bg-surface border-2 border-transparent rounded-xl focus:ring-0 focus:border-primary focus:bg-white outline-none appearance-none font-medium cursor-pointer">
+                                <option value="todo">To Do</option>
+                                <option value="in-progress">In Progress</option>
+                                <option value="review">Review</option>
+                                <option value="done">Done</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 flex justify-end gap-3 pt-4 border-t border-border/50">
+                    <button type="button" onclick="closeModal()" class="px-5 py-2.5 text-textMuted rounded-xl hover:bg-gray-100 transition-colors font-bold">Cancel</button>
+                    <button type="submit" class="px-5 py-2.5 bg-gradient-to-r from-primary to-pink-400 text-white rounded-xl hover:from-pink-500 hover:to-pink-400 transition-all font-bold shadow-md shadow-pink-200">Save Task ✨</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Initial Data Structure
+        const boardData = {
+            columns: [
+                { id: 'todo', title: 'To Do', color: 'bg-slate-200' },
+                { id: 'in-progress', title: 'In Progress', color: 'bg-blue-100' },
+                { id: 'review', title: 'Review', color: 'bg-yellow-100' },
+                { id: 'done', title: 'Done', color: 'bg-green-100' }
+            ],
+            tasks: [
+                { id: 't1', title: 'User Research', description: 'Conduct interviews with 5 potential users.', priority: 'high', columnId: 'todo', tags: ['Research'], date: 'Oct 12' },
+                { id: 't2', title: 'Design System', description: 'Create foundational color palette and typography.', priority: 'medium', columnId: 'todo', tags: ['Design'], date: 'Oct 15' },
+                { id: 't3', title: 'Homepage Wireframes', description: 'Draft low-fidelity wireframes for the main landing page.', priority: 'high', columnId: 'in-progress', tags: ['Design', 'UX'], date: 'Oct 10' },
+                { id: 't4', title: 'API Integration', description: 'Connect frontend to the new backend endpoints.', priority: 'high', columnId: 'review', tags: ['Dev'], date: 'Oct 08' },
+                { id: 't5', title: 'Setup Repository', description: 'Initialize Git repo and setup basic folder structure.', priority: 'low', columnId: 'done', tags: ['Devops'], date: 'Oct 01' }
+            ]
+        };
+
+        // Utility: Generate unique ID
+        const generateId = () => Math.random().toString(36).substr(2, 9);
+
+        // Priority Styles
+        const priorityStyles = {
+            low: 'bg-green-100/80 text-emerald-600 border-green-200',
+            medium: 'bg-orange-100/80 text-orange-600 border-orange-200',
+            high: 'bg-rose-100/80 text-rose-600 border-rose-200'
+        };
+
+        const tagColors = [
+            'bg-purple-100 text-purple-600 border-purple-200', 
+            'bg-blue-100 text-blue-600 border-blue-200', 
+            'bg-pink-100 text-pink-600 border-pink-200', 
+            'bg-amber-100 text-amber-600 border-amber-200'
+        ];
+
+        // Render Functions
+        function renderBoard() {
+            const container = document.getElementById('board-container');
+            container.innerHTML = ''; // Clear existing
+
+            boardData.columns.forEach(column => {
+                // Create Column element
+                const colEl = document.createElement('div');
+                colEl.className = `kanban-column flex flex-col flex-shrink-0 w-80 max-w-full bg-columnBg rounded-3xl max-h-full relative`;
+                colEl.dataset.columnId = column.id;
+                
+                // Column Header
+                const taskCount = boardData.tasks.filter(t => t.columnId === column.id).length;
+                colEl.innerHTML = `
+                    <div class="px-5 py-4 flex items-center justify-between border-b border-white/50">
+                        <div class="flex items-center gap-3">
+                            <h2 class="text-lg font-bold text-textMain">${column.title}</h2>
+                            <span class="bg-white text-primary text-xs font-black px-2.5 py-1 rounded-full shadow-sm border border-pink-100">${taskCount}</span>
+                        </div>
+                        <button class="text-textMuted hover:text-primary p-1.5 rounded-full hover:bg-white transition-all shadow-sm opacity-50 hover:opacity-100">
+                            <i class="ph-bold ph-dots-three text-xl"></i>
+                        </button>
+                    </div>
+                    <div class="column-scroll flex-1 overflow-y-auto p-4 space-y-4 min-h-[150px]" id="col-${column.id}">
+                        <!-- Tasks go here -->
+                    </div>
+                `;
+
+                // Add Drag & Drop Listeners to Column
+                const taskContainer = colEl.querySelector(`#col-${column.id}`);
+                setupColumnDragListeners(taskContainer, column.id);
+
+                container.appendChild(colEl);
+
+                // Render tasks for this column
+                renderTasksForColumn(column.id);
+            });
+        }
+
+        function renderTasksForColumn(columnId) {
+            const container = document.getElementById(`col-${columnId}`);
+            container.innerHTML = ''; // Clear
+
+            const tasks = boardData.tasks.filter(t => t.columnId === columnId);
+            
+            tasks.forEach(task => {
+                const taskEl = document.createElement('div');
+                taskEl.className = `task-card bg-card p-4 rounded-2xl shadow-sm flex flex-col gap-3 group bg-white/90 backdrop-blur-sm`;
+                taskEl.draggable = true;
+                taskEl.dataset.taskId = task.id;
+
+                // Priority Badge
+                const pStyle = priorityStyles[task.priority] || priorityStyles.low;
+                
+                // Tags HTML
+                let tagsHtml = '';
+                if(task.tags && task.tags.length > 0) {
+                    tagsHtml = `<div class="flex flex-wrap gap-1.5 mb-1">
+                        ${task.tags.map((tag, i) => `<span class="text-[10px] font-bold px-2.5 py-1 rounded-full border ${tagColors[i % tagColors.length]}">${tag}</span>`).join('')}
+                    </div>`;
+                }
+
+                taskEl.innerHTML = `
+                    ${tagsHtml}
+                    <h3 class="font-bold text-textMain leading-tight group-hover:text-primary transition-colors text-[15px]">${task.title}</h3>
+                    ${task.description ? `<p class="text-sm text-textMuted font-medium line-clamp-2">${task.description}</p>` : ''}
+                    
+                    <div class="flex items-center justify-between mt-2 pt-3 border-t border-dashed border-gray-200">
+                        <div class="flex items-center gap-2">
+                             <img class="w-7 h-7 rounded-full object-cover border border-gray-100 bg-pink-50" src="https://api.dicebear.com/7.x/notionists/svg?seed=${task.id}&backgroundColor=ffdfbf,ffdce0,c0aede,d1d4f9,b6e3f4" alt="Assignee">
+                             <span class="text-xs text-textMuted font-bold flex items-center gap-1.5">
+                                <i class="ph-bold ph-calendar-blank text-pink-300"></i> ${task.date || 'No date'}
+                             </span>
+                        </div>
+                        <span class="text-[10px] uppercase font-black px-2.5 py-1 rounded-full border ${pStyle}">
+                            ${task.priority}
+                        </span>
+                    </div>
+                    
+                    <!-- Delete button (visible on hover) -->
+                    <button class="absolute top-3 right-3 text-gray-300 hover:text-red-400 bg-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all hover:scale-110 shadow-sm" onclick="deleteTask('${task.id}', event)">
+                        <i class="ph-bold ph-trash"></i>
+                    </button>
+                `;
+
+                // Add Drag Listeners to Task
+                setupTaskDragListeners(taskEl);
+
+                container.appendChild(taskEl);
+            });
+        }
+
+        // --- Drag and Drop Logic ---
+        let draggedTaskId = null;
+        let sourceColumnId = null;
+
+        function setupTaskDragListeners(taskEl) {
+            taskEl.addEventListener('dragstart', (e) => {
+                draggedTaskId = taskEl.dataset.taskId;
+                sourceColumnId = taskEl.closest('.kanban-column').dataset.columnId;
+                
+                // Set data for Firefox compatibility
+                e.dataTransfer.setData('text/plain', draggedTaskId);
+                e.dataTransfer.effectAllowed = 'move';
+                
+                // Add dragging class after a tiny delay so visual ghost is normal
+                setTimeout(() => taskEl.classList.add('dragging'), 0);
+            });
+
+            taskEl.addEventListener('dragend', () => {
+                taskEl.classList.remove('dragging');
+                draggedTaskId = null;
+                sourceColumnId = null;
+                
+                // Remove drag-over styling from all columns
+                document.querySelectorAll('.kanban-column').forEach(col => {
+                    col.classList.remove('drag-over');
+                });
+            });
+        }
+
+        function setupColumnDragListeners(container, columnId) {
+            const columnEl = container.closest('.kanban-column');
+
+            container.addEventListener('dragover', (e) => {
+                e.preventDefault(); // Necessary to allow dropping
+                e.dataTransfer.dropEffect = 'move';
+                columnEl.classList.add('drag-over');
+            });
+
+            container.addEventListener('dragleave', (e) => {
+                // Only remove if we are actually leaving the column, not just hovering over a child element
+                if (!columnEl.contains(e.relatedTarget)) {
+                    columnEl.classList.remove('drag-over');
+                }
+            });
+
+            container.addEventListener('drop', (e) => {
+                e.preventDefault();
+                columnEl.classList.remove('drag-over');
+
+                const targetColumnId = columnId;
+                
+                if (draggedTaskId && sourceColumnId !== targetColumnId) {
+                    // Update task data
+                    const taskIndex = boardData.tasks.findIndex(t => t.id === draggedTaskId);
+                    if (taskIndex > -1) {
+                        boardData.tasks[taskIndex].columnId = targetColumnId;
+                        
+                        // Re-render both source and target columns
+                        renderBoard(); // Full re-render to update counts too
+                    }
+                }
+            });
+        }
+
+        // --- Modal & Form Logic ---
+        const modal = document.getElementById('task-modal');
+        const modalContent = document.getElementById('modal-content');
+        const form = document.getElementById('task-form');
+
+        function openNewTaskModal() {
+            modal.classList.remove('hidden');
+            // Trigger reflow for animation
+            void modal.offsetWidth; 
+            modal.classList.add('opacity-100');
+            modalContent.classList.remove('scale-95');
+            modalContent.classList.add('scale-100');
+            
+            // Set default date
+            document.getElementById('task-title').focus();
+        }
+
+        function closeModal() {
+            modal.classList.remove('opacity-100');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                form.reset();
+            }, 300); // Wait for transition
+        }
+
+        // Close modal on click outside
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const title = document.getElementById('task-title').value;
+            const desc = document.getElementById('task-desc').value;
+            const priority = document.getElementById('task-priority').value;
+            const columnId = document.getElementById('task-column').value;
+            
+            // Get current date string
+            const dateObj = new Date();
+            const dateStr = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+            const newTask = {
+                id: 't' + generateId(),
+                title: title,
+                description: desc,
+                priority: priority,
+                columnId: columnId,
+                tags: ['New'], // Default tag for demo
+                date: dateStr
+            };
+
+            boardData.tasks.push(newTask);
+            
+            closeModal();
+            renderBoard();
+        });
+
+        function deleteTask(taskId, event) {
+            // Prevent drag from starting if clicking delete
+            event.stopPropagation(); 
+            
+            boardData.tasks = boardData.tasks.filter(t => t.id !== taskId);
+            renderBoard();
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderBoard();
+        });
+
+    </script>
+</body>
+</html>
