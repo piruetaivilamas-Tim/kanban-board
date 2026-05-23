@@ -108,7 +108,7 @@ docker-compose exec -T backend pytest -q
 1. Clone repository
 
    ```bash
-   git clone https://github.com/your-username/kanban-board.git
+   git clone https://github.com/piruetaivilamas-Tim/kanban-board.git
    cd kanban-board
    ```
 
